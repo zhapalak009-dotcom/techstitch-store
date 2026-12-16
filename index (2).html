@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TechStitch Store - Маркетплейс электроники</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- React & ReactDOM -->
+<script crossorigin="" src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin="" src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<!-- Babel Standalone for JSX -->
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<!-- Lucide Icons CDN -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    /* Custom Scrollbar and transitions */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen selection:bg-indigo-500 selection:text-white">
+<div id="root"></div>
+<script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    const FALLBACK_IMAGES = {
+      "Смартфоны": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80",
+      "Ноутбуки": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80",
+      "Наушники": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80",
+      "Часы": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
+      "default": "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?auto=format&fit=crop&w=600&q=80"
+    };
+
+    const getSvgPlaceholder = (category) => {
+      const label = category || "TechStitch";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="#f1f5f9"/><g fill="none" stroke="#94a3b8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="translate(236 220)"><rect x="12" y="20" width="104" height="88" rx="14"/><circle cx="64" cy="64" r="20"/><path d="M40 20l8-12h32l8 12"/></g><text x="300" y="370" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="600" fill="#64748b">${label}</text></svg>`;
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    };
+
+    const handleImageError = (e, category) => {
+      e.target.onerror = null;
+      e.target.src = getSvgPlaceholder(category);
+    };
+
+    // Initial default catalog items (58 items total)
+    const DEFAULT_PRODUCTS = [
+      {
+        id: 1,
+        title: "Apple iPhone 15 Pro Max 256GB",
+        category: "Смартфоны",
+        price: 139990,
+        oldPrice: 154990,
+        rating: 4.9,
+        reviewsCount: 128,
+        image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=600&q=80",
+        description: "Флагманский смартфон в прочном и легком корпусе из титана с инновационным чипом A17 Pro и революционной 48-Мп камерой с 5-кратным оптическим зумом.",
+        specs: { "Экран": "6.7' Super Retina XDR OLED", "Процессор": "Apple A17 Pro", "Память": "256 GB", "Батарея": "До 29 ч видео" }
+      },
+      {
+        id: 2,
+        title: "MacBook Pro 16 M3 Max 36GB",
+        category: "Ноутбуки",
+        price: 349990,
+        oldPrice: 389990,
+        rating: 5.0,
+        reviewsCount: 64,
+        image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80",
+        description: "Мощнейший ноутбук для профессионалов с экстремальной производительностью процессора M3 Max и феноменальным дисплеем Liquid Retina XDR.",
+        specs: { "Экран": "16.2' Liquid Retina XDR 120Hz", "Процессор": "Apple M3 Max 14-core", "ОЗУ": "36 GB Unified", "SSD": "1 TB" }
+      },
+      {
+        id: 3,
+        title: "Sony WH-1000XM5 ANC Silver",
+        category: "Наушники",
+        price: 37990,
+        oldPrice: 42990,
+        rating: 4.8,
+        reviewsCount: 310,
+        image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80",
+        description: "Эталонное шумоподавление нового поколения с 8 микрофонами, процессором V1 и кристально чистым звучанием высокого разрешения Hi-Res Audio.",
+        specs: { "Тип": "Полноразмерные беспроводные", "Автономность": "До 30 часов с ANC", "Шумоподавление": "Active Noise Cancelling (2 чипа)", "Вес": "250 г" }
+      },
+      {
+        id: 4,
+        title: "Apple Watch Ultra 2 Ocean Band",
+        category: "Часы",
+        price: 89990,
+        oldPrice: 99990,
+        rating: 4.9,
+        reviewsCount: 92,
+        image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
+        description: "Экстремально прочные смарт-часы в 49-мм титановом корпусе с дисплеем яркостью 3000 нит, двухчастотным GPS и водонепроницаемостью 100 метров.",
+        specs: { "Корпус": "Титан 49 мм", "Яркость": "До 3000 нит", "Защита": "IP6X, глубина до 40м", "Автономность": "До 72 часов в энергосбережении" }
+      },
+      {
+        id: 5,
+        title: "Samsung Galaxy S24 Ultra 512GB",
+        category: "Смартфоны",
+        price: 124990,
+        oldPrice: 139990,
+        rating: 4.8,
+        reviewsCount: 145,
+        image: "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=600&q=80",
+        description: "Эра мобильного искусственного интеллекта Galaxy AI, титановая рамка, встроенный стилус S Pen и 200 Мп камера для непревзойденных снимков.",
+        specs: { "Экран": "6.8' Dynamic AMOLED 2X", "Процессор": "Snapdragon 8 Gen 3", "Камера": "200 MP + 50 MP zoom", "Батарея": "5000 мАч" }
+      },
+      {
+        id: 6,
+        title: "ASUS ROG Zephyrus G14 OLED",
+        category: "Ноутбуки",
+        price: 219990,
+        oldPrice: 245990,
+        rating: 4.7,
+        reviewsCount: 48,
+        image: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=600&q=80",
+        description: "Изящный ультрапортативный геймерский ноутбук в алюминиевом шасси с великолепной OLED-матрицей 3K 120Hz и графикой NVIDIA RTX 4070.",
+        specs: { "Экран": "14' 3K 120Hz ROG Nebula OLED", "Видеокарта": "NVIDIA GeForce RTX 4070 8GB", "Процессор": "AMD Ryzen 9 8945HS", "Вес": "1.5 кг" }
+      },
+      {
+        id: 7,
+        title: "AirPods Pro 2nd Gen USB-C",
+        category: "Наушники",
+        price: 24990,
+        oldPrice: 28990,
+        rating: 4.9,
+        reviewsCount: 520,
+        image: "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=600&q=80",
+        description: "Интеллектуальное адаптивное аудио, улучшенное в 2 раза активное шумоподавление, пространственный звук и кейс с разъемом USB-C и динамиком.",
+        specs: { "Чип": "Apple H2", "Кейс": "MagSafe USB-C с поиском Precision Finding", "Автономность": "До 30 часов с кейсом", "Защита": "IP54" }
+      },
+      {
+        id: 8,
+        title: "Garmin Fenix 7X Pro Sapphire Solar",
+        category: "Часы",
+        price: 104990,
+        oldPrice: 119990,
+        rating: 4.9,
+        reviewsCount: 77,
+        image: "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=600&q=80",
+        description: "Мультиспортивные GPS-часы с солнечной подзарядкой, светодиодным фонариком, сапфировым стеклом и продвинутыми метриками тренировок.",
+        specs: { "Стекло": "Power Sapphire с солнечной панелью", "Фонарик": "Встроенный LED", "Автономность": "До 37 дней с подзарядкой от солнца", "Карты": "Предзагруженные TopoActive" }
+      },
+      // 50 NEW EXPANDED PRODUCTS (9 to 58)
+      {
+        id: 9,
+        title: "Google Pixel 8 Pro 256GB Bay Blue",
+        category: "Смартфоны",
+        price: 89990,
+        oldPrice: 99990,
+        rating: 4.8,
+        reviewsCount: 164,
+        image: "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80",
+        description: "Флагманский смартфон Google с мощным процессором Tensor G3, лучшей мобильной камерой с AI-функциями Magic Editor и Best Take, а также чистым Android.",
+        specs: { "Экран": "6.7' Super Actua LTPO OLED 120Hz", "Процессор": "Google Tensor G3", "Камера": "50 MP + 48 MP + 48 MP", "Память": "12 GB / 256 GB" }
+      },
+      {
+        id: 10,
+        title: "Apple MacBook Air 15 M3 16GB 512GB",
+        category: "Ноутбуки",
+        price: 169990,
+        oldPrice: 184990,
+        rating: 4.9,
+        reviewsCount: 88,
+        image: "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=600&q=80",
+        description: "Невероятно тонкий и легкий 15-дюймовый ноутбук с процессором Apple M3, великолепным звуком из 6 динамиков и временем автономной работы до 18 часов.",
+        specs: { "Экран": "15.3' Liquid Retina", "Процессор": "Apple M3 8-core CPU / 10-core GPU", "ОЗУ": "16 GB Unified", "Вес": "1.51 кг" }
+      },
+      {
+        id: 11,
+        title: "Bose QuietComfort Ultra Headphones",
+        category: "Наушники",
+        price: 43990,
+        oldPrice: 48990,
+        rating: 4.9,
+        reviewsCount: 142,
+        image: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=600&q=80",
+        description: "Премиальные наушники с легендарным активным шумоподавлением мирового уровня, режимом Bose Immersive Audio и мягчайшими амбушюрами.",
+        specs: { "Тип": "Полноразмерные беспроводные", "Технология": "Bose Immersive Spatial Audio", "Автономность": "До 24 часов", "Шумоподавление": "CustomTune" }
+      },
+      {
+        id: 12,
+        title: "Samsung Galaxy Watch 6 Classic 47mm",
+        category: "Часы",
+        price: 32990,
+        oldPrice: 38990,
+        rating: 4.7,
+        reviewsCount: 210,
+        image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=600&q=80",
+        description: "Элегантные умные часы с культовым вращающимся безелем из нержавеющей стали, сапфировым стеклом и продвинутым анализом сна и состава тела.",
+        specs: { "Корпус": "Нержавеющая сталь 47 мм", "Экран": "1.5' Super AMOLED Sapphire", "Датчики": "ЭКГ, БИА, ЧСС, SpO2", "ОС": "Wear OS Powered by Samsung" }
+      },
+      {
+        id: 13,
+        title: "Xiaomi 14 Ultra 512GB Leica Edition",
+        category: "Смартфоны",
+        price: 119990,
+        oldPrice: 134990,
+        rating: 4.8,
+        reviewsCount: 95,
+        image: "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=600&q=80",
+        description: "Ультимативный камерофон, созданный совместно с Leica. Дюймовый сенсор Sony LYT-900 с бесступенчатой диафрагмой и 4 камеры профессионального уровня.",
+        specs: { "Камера": "Leica Quad 50MP + 1-inch LYT-900", "Процессор": "Snapdragon 8 Gen 3", "Экран": "6.73' AMOLED WQHD+ 120Hz", "Зарядка": "90W проводная / 80W беспроводная" }
+      },
+      {
+        id: 14,
+        title: "Lenovo Legion Pro 7i Gen 9 RTX 4080",
+        category: "Ноутбуки",
+        price: 289990,
+        oldPrice: 319990,
+        rating: 4.9,
+        reviewsCount: 41,
+        image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=600&q=80",
+        description: "Флагманский игровой монстр с процессором Intel Core i9-14900HX, видеокартой RTX 4080 12GB и системой охлаждения ColdFront с испарительной камерой.",
+        specs: { "Экран": "16' WQXGA 240Hz 500 nits IPS", "Процессор": "Intel Core i9-14900HX", "Видеокарта": "NVIDIA GeForce RTX 4080 12GB", "ОЗУ": "32 GB DDR5 5600MHz" }
+      },
+      {
+        id: 15,
+        title: "Sony WF-1000XM5 TWS Black",
+        category: "Наушники",
+        price: 27990,
+        oldPrice: 31990,
+        rating: 4.8,
+        reviewsCount: 189,
+        image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=600&q=80",
+        description: "Лучшие внутриканальные наушники с шумоподавлением: двойной процессор HD QN2e, динамики Dynamic Driver X и поддержка Hi-Res LDAC.",
+        specs: { "Драйвер": "8.4 мм Dynamic Driver X", "Автономность": "8 ч (наушники) + 16 ч (кейс)", "Кодеки": "LDAC, AAC, SBC, LC3", "Защита": "IPX4" }
+      },
+      {
+        id: 16,
+        title: "Garmin Forerunner 965 AMOLED Titanium",
+        category: "Часы",
+        price: 68990,
+        oldPrice: 76990,
+        rating: 4.9,
+        reviewsCount: 53,
+        image: "https://images.unsplash.com/photo-1544117519-31a4b719223d?auto=format&fit=crop&w=600&q=80",
+        description: "Премиальные беговые часы с ярким AMOLED экраном 1.4 дюйма, титановым безелем, встроенной топографической навигацией и показателем тренировочной готовности.",
+        specs: { "Экран": "1.4' AMOLED Always-On", "Безель": "Титан", "Автономность": "До 23 дней в режиме смарт-часов", "Вес": "53 г" }
+      },
+      {
+        id: 17,
+        title: "OnePlus 12 512GB Emerald Green",
+        category: "Смартфоны",
+        price: 74990,
+        oldPrice: 82990,
+        rating: 4.8,
+        reviewsCount: 114,
+        image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80",
+        description: "Сверхбыстрый флагман с новейшим экраном 2K ProXDR 120Hz с яркостью до 4500 нит, камерой Hasselblad 4-го поколения и зарядкой SUPERVOOC 100W.",
+        specs: { "Экран": "6.82' 2K ProXDR LTPO 120Hz", "Процессор": "Snapdragon 8 Gen 3", "Батарея": "5400 мАч + 100W SUPERVOOC", "Камера": "Hasselblad 50MP + 64MP перископ" }
+      },
+      {
+        id: 18,
+        title: "Dell XPS 14 9440 OLED Core Ultra 7",
+        category: "Ноутбуки",
+        price: 249990,
+        oldPrice: 279990,
+        rating: 4.7,
+        reviewsCount: 36,
+        image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80",
+        description: "Футуристический премиальный ультрабук с сенсорной функциональной панелью, бесшовным стеклянным тачпадом и OLED-экраном InfinityEdge 3.2K.",
+        specs: { "Экран": "14.5' 3.2K OLED Touch 120Hz", "Процессор": "Intel Core Ultra 7 155H", "Графика": "NVIDIA GeForce RTX 4050", "Вес": "1.68 кг" }
+      },
+      {
+        id: 19,
+        title: "Sennheiser Momentum 4 Wireless",
+        category: "Наушники",
+        price: 34990,
+        oldPrice: 39990,
+        rating: 4.8,
+        reviewsCount: 175,
+        image: "https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=600&q=80",
+        description: "Легендарный фирменный звук Sennheiser и феноменальные 60 часов автономной работы без подзарядки с активным шумоподавлением и поддержкой aptX Adaptive.",
+        specs: { "Автономность": "До 60 часов работы", "Драйвер": "42 мм аудиофильский преобразователь", "Шумоподавление": "Адаптивное ANC", "Микрофоны": "4 цифровых микрофона" }
+      },
+      {
+        id: 20,
+        title: "HUAWEI Watch GT 4 46mm Brown Leather",
+        category: "Часы",
+        price: 18990,
+        oldPrice: 22990,
+        rating: 4.7,
+        reviewsCount: 290,
+        image: "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=600&q=80",
+        description: "Стильные восьмиугольные смарт-часы в классическом корпусе с премиальным кожаным ремешком, анализом аритмии и временем работы до 14 дней.",
+        specs: { "Корпус": "Нержавеющая сталь 46 мм", "Экран": "1.43' AMOLED 466x466", "Автономность": "До 14 дней", "Защита": "5 ATM, погружение до 50м" }
+      },
+      {
+        id: 21,
+        title: "Nothing Phone (2) 12/256GB Dark Grey",
+        category: "Смартфоны",
+        price: 59990,
+        oldPrice: 67990,
+        rating: 4.7,
+        reviewsCount: 84,
+        image: "https://images.unsplash.com/photo-1567581935884-3349723552ca?auto=format&fit=crop&w=600&q=80",
+        description: "Уникальный прозрачный дизайн с интерактивной световой подсветкой Glyph Interface, плавной оболочкой Nothing OS 2.5 и двойной 50-Мп камерой Sony.",
+        specs: { "Интерфейс": "Glyph LED подсветка", "Экран": "6.7' LTPO OLED 120Hz HDR10+", "Процессор": "Snapdragon 8+ Gen 1", "Камера": "50 MP Sony IMX890 OIS" }
+      },
+      {
+        id: 22,
+        title: "Apple iPad Pro 13 M4 256GB Space Black",
+        category: "Ноутбуки",
+        price: 149990,
+        oldPrice: 164990,
+        rating: 5.0,
+        reviewsCount: 45,
+        image: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=600&q=80",
+        description: "Революционно тонкий планшет-ноутбук толщиной всего 5.1 мм на мощнейшем процессоре Apple M4 с двойным Ultra Retina XDR Tandem OLED дисплеем.",
+        specs: { "Экран": "13' Ultra Retina XDR Tandem OLED", "Процессор": "Apple M4 9-core CPU", "Толщина": "5.1 мм", "Поддержка": "Apple Pencil Pro, Magic Keyboard" }
+      },
+      {
+        id: 23,
+        title: "Marshall Major IV Wireless Black",
+        category: "Наушники",
+        price: 14990,
+        oldPrice: 17990,
+        rating: 4.8,
+        reviewsCount: 420,
+        image: "https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=600&q=80",
+        description: "Культовые накладные наушники с винтажным рок-н-ролльным дизайном, глубокими фирменными басами, беспроводной зарядкой и 80+ часами автономности.",
+        specs: { "Автономность": "Более 80 часов воспроизведения", "Зарядка": "Быстрая USB-C + беспроводная Qi", "Вес": "165 г", "Управление": "Многонаправленный джойстик" }
+      },
+      {
+        id: 24,
+        title: "Apple Watch Series 9 45mm Midnight",
+        category: "Часы",
+        price: 44990,
+        oldPrice: 49990,
+        rating: 4.9,
+        reviewsCount: 168,
+        image: "https://images.unsplash.com/photo-1510017803434-a899398421b3?auto=format&fit=crop&w=600&q=80",
+        description: "Самые популярные смарт-часы с процессором S9 SiP, инновационным жестом Double Tap (двойное смыкание пальцев) и ярким дисплеем 2000 нит.",
+        specs: { "Корпус": "Алюминий 45 мм", "Чип": "Apple S9 SiP с 4-ядерным Neural Engine", "Яркость": "До 2000 нит", "Датчики": "ЭКГ, кислород в крови, температура" }
+      },
+      {
+        id: 25,
+        title: "Sony PlayStation 5 Slim 1TB Digital",
+        category: "Ноутбуки",
+        price: 54990,
+        oldPrice: 59990,
+        rating: 4.9,
+        reviewsCount: 230,
+        image: "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=600&q=80",
+        description: "Обновленная игровая консоль PS5 Slim в компактном ультрасовременном корпусе, со сверхскоростным SSD на 1 ТБ и иммерсивным геймпадом DualSense.",
+        specs: { "Накопитель": "1 TB Custom NVMe SSD", "Видеосистема": "AMD RDNA 2 10.3 TFLOPS", "Разрешение": "До 4K 120 fps / 8K HDR", "Звук": "Tempest 3D AudioTech" }
+      },
+      {
+        id: 26,
+        title: "Bowers & Wilkins Px7 S2e Anthracite",
+        category: "Наушники",
+        price: 41990,
+        oldPrice: 47990,
+        rating: 4.8,
+        reviewsCount: 78,
+        image: "https://images.unsplash.com/photo-1524678606370-a47ad25cb82a?auto=format&fit=crop&w=600&q=80",
+        description: "Аудиофильские беспроводные наушники британского бренда с 24-битным DSP процессором, 40-мм биоцеллюлозными драйверами и отделкой премиум-класса.",
+        specs: { "Драйверы": "40 мм полнодиапазонные целлюлозные", "ЦАП": "24-битный DSP высокого разрешения", "Кодеки": "aptX Adaptive, AAC, SBC", "Автономность": "30 часов" }
+      },
+      {
+        id: 27,
+        title: "Google Pixel Watch 2 Matte Black",
+        category: "Часы",
+        price: 36990,
+        oldPrice: 41990,
+        rating: 4.6,
+        reviewsCount: 89,
+        image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=600&q=80",
+        description: "Умные часы в обтекаемом купольном дизайне с технологиями здоровья Fitbit, датчиком стресса cEDA и многоканальным оптическим пульсометром.",
+        specs: { "Корпус": "100% переработанный алюминий", "Датчики": "cEDA стресс, температура кожи, SpO2", "Экран": "AMOLED 320 ppi DCI-P3", "Вес": "31 г (без ремешка)" }
+      },
+      {
+        id: 28,
+        title: "Xiaomi 13T Pro 12/512GB Meadow Green",
+        category: "Смартфоны",
+        price: 58990,
+        oldPrice: 66990,
+        rating: 4.7,
+        reviewsCount: 140,
+        image: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=600&q=80",
+        description: "Смартфон с профессиональной оптикой Leica Authentic/Vibrant, сверхбыстрой зарядкой HyperCharge 120W (100% за 19 минут) и защитой IP68.",
+        specs: { "Экран": "6.67' CrystalRes AMOLED 144Hz", "Процессор": "MediaTek Dimensity 9200+", "Зарядка": "120W (блок питания в комплекте)", "Защита": "IP68" }
+      },
+      {
+        id: 29,
+        title: "Acer Predator Helios 16 RTX 4070",
+        category: "Ноутбуки",
+        price: 194990,
+        oldPrice: 219990,
+        rating: 4.8,
+        reviewsCount: 52,
+        image: "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=600&q=80",
+        description: "Высокопроизводительный геймерский лэптоп с процессором Intel Core i7 14-го поколения, вентиляторами AeroBlade 3D 5-го поколения и RGB подсветкой.",
+        specs: { "Экран": "16' WQXGA 240Hz G-SYNC", "Процессор": "Intel Core i7-14700HX", "Видеокарта": "NVIDIA GeForce RTX 4070 8GB", "Память": "16 GB DDR5 / 1 TB NVMe" }
+      },
+      {
+        id: 30,
+        title: "Beats Studio Pro Wireless Navy",
+        category: "Наушники",
+        price: 29990,
+        oldPrice: 34990,
+        rating: 4.6,
+        reviewsCount: 110,
+        image: "https://images.unsplash.com/photo-1572536147248-ac59a8abfa4b?auto=format&fit=crop&w=600&q=80",
+        description: "Флагманские полноразмерные наушники Beats с кастомными 40-мм излучателями с практически нулевым уровнем искажений и поддержкой USB-C Lossless Audio.",
+        specs: { "Звук": "Lossless Audio через USB-C 24-бит/48кГц", "Автономность": "До 40 часов", "Шумоподавление": "Полностью адаптивное ANC", "Совместимость": "Apple & Android" }
+      },
+      {
+        id: 31,
+        title: "Amazfit Balance Midnight Grey",
+        category: "Часы",
+        price: 19990,
+        oldPrice: 23990,
+        rating: 4.7,
+        reviewsCount: 165,
+        image: "https://images.unsplash.com/photo-1508057198894-247b23fe5ade?auto=format&fit=crop&w=600&q=80",
+        description: "Умные часы с ИИ-тренером Zepp Coach, анализом готовности к физическим нагрузкам (Readiness), бесконтактной оплатой Zepp Pay и 14 днями батареи.",
+        specs: { "Экран": "1.5' HD AMOLED 1500 nits", "ОС": "Zepp OS 3.5 с ИИ-помощником", "Датчики": "BioTracker 5.0 PPG 8PD", "Автономность": "До 14 дней" }
+      },
+      {
+        id: 32,
+        title: "Realme GT 6 16/512GB Fluid Silver",
+        category: "Смартфоны",
+        price: 52990,
+        oldPrice: 59990,
+        rating: 4.8,
+        reviewsCount: 92,
+        image: "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=600&q=80",
+        description: "«Убийца флагманов» с революционным дисплеем яркостью рекордные 6000 нит, чипсетом Snapdragon 8s Gen 3 и сверхбыстрой зарядкой 120W.",
+        specs: { "Экран": "6.78' 8T LTPO 6000 nits 120Hz", "Процессор": "Snapdragon 8s Gen 3", "Память": "16 GB RAM / 512 GB UFS 4.0", "Камера": "50 MP Sony LYT-808 OIS" }
+      },
+      {
+        id: 33,
+        title: "HP Spectre x360 14 2-in-1 OLED",
+        category: "Ноутбуки",
+        price: 189990,
+        oldPrice: 209990,
+        rating: 4.8,
+        reviewsCount: 39,
+        image: "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=600&q=80",
+        description: "Премиальный трансформер 2-в-1 в граненом корпусе из аэрокосмического алюминия со стилусом в комплекте и 9-Мп интеллектуальной веб-камерой.",
+        specs: { "Экран": "14' 2.8K OLED Touch 120Hz 16:10", "Процессор": "Intel Core Ultra 7 155H", "ОЗУ": "16 GB LPDDR5x", "Форм-фактор": "Трансформер 360°" }
+      },
+      {
+        id: 34,
+        title: "JBL Tour Pro 2 TWS Smart Case",
+        category: "Наушники",
+        price: 21990,
+        oldPrice: 25990,
+        rating: 4.6,
+        reviewsCount: 195,
+        image: "https://images.unsplash.com/photo-1577174881658-0f30ed549adc?auto=format&fit=crop&w=600&q=80",
+        description: "Инновационные беспроводные наушники с первым в мире сенсорным дисплеем на зарядном кейсе для управления музыкой, звонками и сообщениями без смартфона.",
+        specs: { "Кейс": "Цветной 1.45' сенсорный экран", "Звук": "JBL Pro Sound + Spatial Sound", "Автономность": "До 40 часов", "Шумоподавление": "True Adaptive ANC" }
+      },
+      {
+        id: 35,
+        title: "Suunto Race Titanium Charcoal",
+        category: "Часы",
+        price: 54990,
+        oldPrice: 61990,
+        rating: 4.8,
+        reviewsCount: 44,
+        image: "https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?auto=format&fit=crop&w=600&q=80",
+        description: "Финские спортивные часы высочайшей надежности с AMOLED-экраном 1.43 дюйма, титановым корпусом, сапфировым стеклом и бесплатными оффлайн-картами мира.",
+        specs: { "Корпус": "Титан Grade 5 / Сапфировое стекло", "Навигация": "Двухдиапазонный GNSS + Офлайн карты", "Батарея": "До 40 часов непрерывного GPS", "Сделано": "Финляндия" }
+      },
+      {
+        id: 36,
+        title: "Google Pixel 8a 128GB Obsidian",
+        category: "Смартфоны",
+        price: 47990,
+        oldPrice: 53990,
+        rating: 4.8,
+        reviewsCount: 112,
+        image: "https://images.unsplash.com/photo-1591337676887-a217a6970a8a?auto=format&fit=crop&w=600&q=80",
+        description: "Компактный смартфон с флагманским процессором Google Tensor G3, частотой обновления 120Hz, поддержкой беспроводной зарядки и 7 годами обновлений ОС.",
+        specs: { "Экран": "6.1' Actua OLED 120Hz", "Процессор": "Google Tensor G3 + Titan M2", "Поддержка ПО": "7 лет обновлений Android", "Защита": "IP67" }
+      },
+      {
+        id: 37,
+        title: "MSI Stealth 16 AI Studio RTX 4070",
+        category: "Ноутбуки",
+        price: 239990,
+        oldPrice: 264990,
+        rating: 4.7,
+        reviewsCount: 33,
+        image: "https://images.unsplash.com/photo-1629654297299-c8506221ca97?auto=format&fit=crop&w=600&q=80",
+        description: "Сверхтонкий гибридный ноутбук из магниево-алюминиевого сплава для создателей контента и хардкорного гейминга с 6 динамиками Dynaudio.",
+        specs: { "Экран": "16' UHD+ Mini-LED 120Hz", "Процессор": "Intel Core Ultra 9 185H", "Графика": "NVIDIA GeForce RTX 4070 8GB", "Вес": "1.99 кг" }
+      },
+      {
+        id: 38,
+        title: "Audio-Technica ATH-M50xBT2",
+        category: "Наушники",
+        price: 21990,
+        oldPrice: 24990,
+        rating: 4.9,
+        reviewsCount: 310,
+        image: "https://images.unsplash.com/photo-1583394838336-acd977736f90?auto=format&fit=crop&w=600&q=80",
+        description: "Беспроводная версия легендарных студийных мониторов M50x с 45-мм драйверами с неодимовыми магнитами, кодеком LDAC и чистейшим аудиофильским звучанием.",
+        specs: { "Драйвер": "45 мм с большой апертурой", "Автономность": "До 50 часов работы", "Подключение": "Bluetooth 5.0 LDAC / провод 3.5мм", "ЦАП": "AK4331" }
+      },
+      {
+        id: 39,
+        title: "Apple Watch SE 2nd Gen 44mm Starlight",
+        category: "Часы",
+        price: 28990,
+        oldPrice: 32990,
+        rating: 4.8,
+        reviewsCount: 280,
+        image: "https://images.unsplash.com/photo-1551816230-ef5deaed4a26?auto=format&fit=crop&w=600&q=80",
+        description: "Идеальные смарт-часы на каждый день: распознавание падений и аварий, измерение пульса, водонепроницаемость до 50 метров и стильный корпус Starlight.",
+        specs: { "Корпус": "Алюминий 44 мм", "Процессор": "S8 SiP", "Водонепроницаемость": "WR50 (плавание)", "Функции": "Crash Detection, Fall Detection" }
+      },
+      {
+        id: 40,
+        title: "ASUS Zenfone 10 8/256GB Midnight Black",
+        category: "Смартфоны",
+        price: 66990,
+        oldPrice: 73990,
+        rating: 4.7,
+        reviewsCount: 65,
+        image: "https://images.unsplash.com/photo-1565630916779-e303be97b6f5?auto=format&fit=crop&w=600&q=80",
+        description: "Лучший компактный флагман в руке: экран 5.9 дюйма 144Hz, 6-осевой гироскопический карданный стабилизатор Gimbal 2.0 и процессор Snapdragon 8 Gen 2.",
+        specs: { "Экран": "5.9' AMOLED 144Hz HDR10+", "Стабилизация": "6-Axis Hybrid Gimbal Stabilizer 2.0", "Разъем": "Сохранили 3.5 мм аудиовыход", "Защита": "IP68" }
+      },
+      {
+        id: 41,
+        title: "Apple MacBook Pro 14 M3 Pro 18GB",
+        category: "Ноутбуки",
+        price: 229990,
+        oldPrice: 249990,
+        rating: 4.9,
+        reviewsCount: 94,
+        image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80",
+        description: "Профессиональный компактный Mac в цвете Space Black со сверхэффективным чипом M3 Pro, поддержкой аппаратной трассировки лучей и дисплеем Liquid Retina XDR.",
+        specs: { "Экран": "14.2' Liquid Retina XDR ProMotion 120Hz", "Процессор": "Apple M3 Pro 11-core CPU / 14-core GPU", "ОЗУ": "18 GB Unified Memory", "Порты": "HDMI, SDXC, 3x Thunderbolt 4" }
+      },
+      {
+        id: 42,
+        title: "Shokz OpenRun Pro Bone Conduction",
+        category: "Наушники",
+        price: 17990,
+        oldPrice: 20990,
+        rating: 4.8,
+        reviewsCount: 143,
+        image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=600&q=80",
+        description: "Флагманские спортивные наушники с костной проводимостью звука 9-го поколения TurboPitch. Полная ситуационная осведомленность и титановое оголовье.",
+        specs: { "Технология": "Костная проводимость Shokz TurboPitch", "Защита": "IP55 от пота и брызг", "Автономность": "До 10 часов музыки и звонков", "Вес": "29 г" }
+      },
+      {
+        id: 43,
+        title: "Garmin Venu 3 Slate Stainless Steel",
+        category: "Часы",
+        price: 49990,
+        oldPrice: 56990,
+        rating: 4.8,
+        reviewsCount: 88,
+        image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
+        description: "Универсальные смарт-часы для здоровья с ярким AMOLED экраном, встроенным микрофоном и динамиком для телефонных разговоров и тренером по сну Sleep Coach.",
+        specs: { "Экран": "1.4' AMOLED с защитой Gorilla Glass 3", "Звонки": "Встроенный динамик и микрофон", "Мониторинг": "Body Battery, стресс, сон с обнаружением дневного сна", "Автономность": "До 14 дней" }
+      },
+      {
+        id: 44,
+        title: "Samsung Galaxy Z Flip 5 256GB Mint",
+        category: "Смартфоны",
+        price: 79990,
+        oldPrice: 89990,
+        rating: 4.7,
+        reviewsCount: 135,
+        image: "https://images.unsplash.com/photo-1585060544812-6b45742d762f?auto=format&fit=crop&w=600&q=80",
+        description: "Культовая складная раскладушка с увеличенным внешним экраном Flex Window 3.4 дюйма, шарниром без зазора Flex Hinge и удобной съемкой FlexCam.",
+        specs: { "Внешний экран": "3.4' Super AMOLED 60Hz Flex Window", "Основной экран": "6.7' Dynamic AMOLED 2X 120Hz", "Процессор": "Snapdragon 8 Gen 2 for Galaxy", "Защита": "IPX8" }
+      },
+      {
+        id: 45,
+        title: "Razer Blade 16 Dual Mini-LED RTX 4080",
+        category: "Ноутбуки",
+        price: 369990,
+        oldPrice: 399990,
+        rating: 4.9,
+        reviewsCount: 27,
+        image: "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=600&q=80",
+        description: "Элитный ноутбук с первым в мире двухрежимным экраном Dual-Mode Mini-LED (UHD+ 120Hz или FHD+ 240Hz) в монолитном корпусе из черного анодированного алюминия.",
+        specs: { "Экран": "16' Dual Mini-LED (UHD+ 120Hz / FHD+ 240Hz)", "Видеокарта": "NVIDIA GeForce RTX 4080 12GB TGP 175W", "Процессор": "Intel Core i9-14900HX", "Корпус": "CNC анодированный алюминий" }
+      },
+      {
+        id: 46,
+        title: "Bang & Olufsen Beoplay EX Gold Tone",
+        category: "Наушники",
+        price: 44990,
+        oldPrice: 49990,
+        rating: 4.7,
+        reviewsCount: 56,
+        image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=600&q=80",
+        description: "Роскошные датские TWS-наушники с зеркальной стеклянной панелью, 9.2-мм неодимовыми драйверами, адаптивным ANC и влагозащитой по стандарту IP57.",
+        specs: { "Материалы": "Алюминий, закаленное стекло, полимер", "Драйвер": "9.2 мм электродинамический", "Защита": "IP57 (пыле- и влагозащита)", "Автономность": "До 28 часов" }
+      },
+      {
+        id: 47,
+        title: "Casio G-Shock GBD-H2000 Solar Heart Rate",
+        category: "Часы",
+        price: 39990,
+        oldPrice: 45990,
+        rating: 4.9,
+        reviewsCount: 79,
+        image: "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=600&q=80",
+        description: "Неубиваемые спортивные G-Shock с оптическим пульсометром, GPS, 6 сенсорами, аналитикой тренировок от Polar и гибридной солнечной зарядкой Tough Solar.",
+        specs: { "Защита": "Противоударная конструкция, 200M (20 Bar)", "Питание": "Tough Solar + USB зарядка", "Датчики": "GPS, акселерометр, гироскоп, компас, альтиметр/барометр", "Аналитика": "Алгоритмы Polar" }
+      },
+      {
+        id: 48,
+        title: "Honor Magic6 Pro 512GB Epi Green",
+        category: "Смартфоны",
+        price: 94990,
+        oldPrice: 104990,
+        rating: 4.8,
+        reviewsCount: 73,
+        image: "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80",
+        description: "Лидер фоторейтингов с революционной перископической камерой 180 Мп, кремний-углеродным аккумулятором 5600 мАч и сверхпрочным стеклом NanoCrystal Shield.",
+        specs: { "Телеобъектив": "180 MP Periscope 2.5x оптический / 100x цифровой", "Экран": "6.8' LTPO OLED 120Hz 5000 nits", "Аккумулятор": "5600 мАч кремний-углеродный", "Зарядка": "80W проводная / 66W беспроводная" }
+      },
+      {
+        id: 49,
+        title: "ASUS Zenbook 14 OLED UX3405 Intel Core Ultra 9",
+        category: "Ноутбуки",
+        price: 139990,
+        oldPrice: 154990,
+        rating: 4.8,
+        reviewsCount: 62,
+        image: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=600&q=80",
+        description: "Изящный 1.2-килограммовый ультрабук премиум-класса с экраном 3K ASUS Lumina OLED 120Hz, графикой Intel Arc и аккумулятором на 15 часов автономной работы.",
+        specs: { "Экран": "14' 3K 120Hz OLED 0.2ms 100% DCI-P3", "Процессор": "Intel Core Ultra 9 185H с NPU", "ОЗУ": "32 GB LPDDR5X", "Вес": "1.2 кг" }
+      },
+      {
+        id: 50,
+        title: "Anker Soundcore Space One ANC",
+        category: "Наушники",
+        price: 9990,
+        oldPrice: 12490,
+        rating: 4.7,
+        reviewsCount: 380,
+        image: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=600&q=80",
+        description: "Лучшие доступные наушники с 2-кратным улучшением подавления голосового шума, сертификацией Hi-Res Wireless, LDAC и до 55 часов воспроизведения.",
+        specs: { "Шумоподавление": "Адаптивное ANC снижает шум на 98%", "Автономность": "55 ч (без ANC) / 40 ч (с ANC)", "Кодек": "Hi-Res Wireless LDAC", "Быстрая зарядка": "5 мин = 4 часа музыки" }
+      },
+      {
+        id: 51,
+        title: "Amazfit T-Rex Ultra Desert Khaki",
+        category: "Часы",
+        price: 37990,
+        oldPrice: 42990,
+        rating: 4.8,
+        reviewsCount: 51,
+        image: "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=600&q=80",
+        description: "Экстремальные экспедиционные смарт-часы из нержавеющей стали 316L, работающие при температуре до -30°C, с поддержкой фридайвинга на глубине до 30м.",
+        specs: { "Корпус": "Нержавеющая сталь 316L военного стандарта", "Водозащита": "10 ATM / сертификация фридайвинга EN13319", "Яркость": "AMOLED 1000 нит", "Батарея": "До 20 дней работы" }
+      },
+      {
+        id: 52,
+        title: "POCO F6 Pro 12/512GB Shadow Black",
+        category: "Смартфоны",
+        price: 49990,
+        oldPrice: 56990,
+        rating: 4.8,
+        reviewsCount: 175,
+        image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80",
+        description: "Максимум мощности за свои деньги: флагманский чип Snapdragon 8 Gen 2, экран Flow AMOLED WQHD+ с частотой 120Hz и ультрабыстрая зарядка 120W.",
+        specs: { "Экран": "6.67' WQHD+ 120Hz Flow AMOLED 4000 nits", "Процессор": "Snapdragon 8 Gen 2", "Зарядка": "120W HyperCharge (100% за 19 мин)", "Камера": "50 MP Light Fusion 800 OIS" }
+      },
+      {
+        id: 53,
+        title: "Microsoft Surface Laptop 7 Copilot+ Snapdragon X",
+        category: "Ноутбуки",
+        price: 159990,
+        oldPrice: 179990,
+        rating: 4.7,
+        reviewsCount: 38,
+        image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80",
+        description: "Новая эра ноутбуков на базе ARM чипсета Snapdragon X Elite с революционным временем работы от батареи до 20 часов и встроенным ИИ Copilot+.",
+        specs: { "Процессор": "Snapdragon X Elite 12-core / 45 TOPS NPU", "Экран": "13.8' PixelSense Flow Touch 120Hz", "Автономность": "До 20 часов воспроизведения видео", "ОС": "Windows 11 с Copilot+ AI" }
+      },
+      {
+        id: 54,
+        title: "Sony LinkBuds S Noise Cancelling Earth Blue",
+        category: "Наушники",
+        price: 16990,
+        oldPrice: 19990,
+        rating: 4.7,
+        reviewsCount: 164,
+        image: "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=600&q=80",
+        description: "Сверхлегкие TWS-наушники весом всего 4.8 грамма в уникальном корпусе из переработанных бутылей для кулеров с адаптивным управлением звуком.",
+        specs: { "Вес одного наушника": "4.8 г (одни из самых легких в мире)", "Кодек": "Hi-Res LDAC", "Шумоподавление": "Умное адаптивное ANC", "Материал": "100% переработанный пластик" }
+      },
+      {
+        id: 55,
+        title: "Withings ScanWatch 2 42mm Hybrid",
+        category: "Часы",
+        price: 38990,
+        oldPrice: 43990,
+        rating: 4.7,
+        reviewsCount: 49,
+        image: "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=600&q=80",
+        description: "Швейцарская медицинская точность в дизайне механических часов: непрерывный мониторинг базовой температуры тела TempTech24/7, ЭКГ и 30 дней работы.",
+        specs: { "Тип": "Гибридные со стрелками и PMOLED экраном", "Автономность": "До 30 дней от одной зарядки", "Медицина": "Клинически подтвержденная ЭКГ и SpO2", "Стекло": "Сапфировое" }
+      },
+      {
+        id: 56,
+        title: "Sony Xperia 1 VI 256GB Platinum Silver",
+        category: "Смартфоны",
+        price: 114990,
+        oldPrice: 129990,
+        rating: 4.6,
+        reviewsCount: 52,
+        image: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=600&q=80",
+        description: "Камерофон для профессионалов с настоящим оптическим зумом 85–170 мм, дисплеем Bravia, аудиоразъемом 3.5 мм и выделенной физической кнопкой затвора.",
+        specs: { "Оптика": "Оптический зум 85–170 мм с макросъемкой", "Экран": "6.5' FHD+ LTPO OLED 1-120Hz с технологией BRAVIA", "Процессор": "Snapdragon 8 Gen 3", "Звук": "Стереодинамики Full-stage + разъем 3.5мм" }
+      },
+      {
+        id: 57,
+        title: "Apple iPad Air 13 M2 128GB Space Grey",
+        category: "Ноутбуки",
+        price: 89990,
+        oldPrice: 99990,
+        rating: 4.9,
+        reviewsCount: 71,
+        image: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=600&q=80",
+        description: "Большой 13-дюймовый дисплей Liquid Retina с потрясающей четкостью и чипом Apple M2 для продуктивной работы, графики, видеомонтажа и учебы.",
+        specs: { "Экран": "13' Liquid Retina с True Tone и P3", "Процессор": "Apple M2 8-core CPU / 10-core GPU", "Камера": "Фронтальная 12 MP на длинной грани для видеосвязи", "Вес": "617 г" }
+      },
+      {
+        id: 58,
+        title: "FiiO FT3 350-Ohm Dynamic Headphones",
+        category: "Наушники",
+        price: 29990,
+        oldPrice: 34990,
+        rating: 4.9,
+        reviewsCount: 45,
+        image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80",
+        description: "Открытые аудиофильские наушники с гигантскими 60-мм драйверами, бериллиевым напылением диафрагмы, импедансом 350 Ом и сменными штекерами.",
+        specs: { "Драйвер": "60 мм с алмазоподобным углеродом DLC", "Импеданс": "350 Ом для стационарных усилителей", "Конструкция": "Открытая акустическая камера", "Кабель": "Монокристаллическая медь Furukawa" }
+      }
+    ];
+
+    const CATEGORIES = ["Все", "Смартфоны", "Ноутбуки", "Наушники", "Часы"];
+
+    function App() {
+      // Products with localStorage persistence
+      const [products, setProducts] = useState(() => {
+        try {
+          const saved = localStorage.getItem("techstitch_products_v3");
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            // If stored list has less products than our new extended catalogue, use new default
+            if (Array.isArray(parsed) && parsed.length >= DEFAULT_PRODUCTS.length) {
+              return parsed;
+            }
+          }
+          return DEFAULT_PRODUCTS;
+        } catch {
+          return DEFAULT_PRODUCTS;
+        }
+      });
+
+      // Cart state: { [productId]: quantity }
+      const [cart, setCart] = useState(() => {
+        try {
+          const saved = localStorage.getItem("stitch_marketplace_cart");
+          return saved ? JSON.parse(saved) : {};
+        } catch {
+          return {};
+        }
+      });
+
+      // Favorites state: array of product IDs
+      const [favorites, setFavorites] = useState(() => {
+        try {
+          const saved = localStorage.getItem("stitch_marketplace_favorites");
+          return saved ? JSON.parse(saved) : [1, 3];
+        } catch {
+          return [1, 3];
+        }
+      });
+
+      // UI States
+      const [searchQuery, setSearchQuery] = useState("");
+      const [selectedCategory, setSelectedCategory] = useState("Все");
+      const [sortBy, setSortBy] = useState("popular"); // popular, cheap, expensive
+      const [maxPriceFilter, setMaxPriceFilter] = useState(400000);
+      const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+
+      // Modals and Drawers
+      const [isCartOpen, setIsCartOpen] = useState(false);
+      const [selectedProduct, setSelectedProduct] = useState(null); // Detail modal
+      const [isAddModalOpen, setIsAddModalOpen] = useState(false); // Admin modal
+      const [toast, setToast] = useState(null); // Toast message
+
+      // Cart Promocode & Checkout state
+      const [promoInput, setPromoInput] = useState("");
+      const [appliedDiscount, setAppliedDiscount] = useState(0); // 0.1 for 10%
+      const [promoMessage, setPromoMessage] = useState({ text: "", isError: false });
+      const [checkoutForm, setCheckoutForm] = useState({
+        name: "",
+        phone: "",
+        address: "",
+        paymentMethod: "card"
+      });
+
+      // New product form (Admin)
+      const [newProductForm, setNewProductForm] = useState({
+        title: "",
+        category: "Смартфоны",
+        price: "",
+        image: "",
+        description: ""
+      });
+
+      // Persistence effects
+      useEffect(() => {
+        try {
+          localStorage.setItem("techstitch_products_v3", JSON.stringify(products));
+        } catch(e) {}
+      }, [products]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem("stitch_marketplace_cart", JSON.stringify(cart));
+        } catch(e) {}
+      }, [cart]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem("stitch_marketplace_favorites", JSON.stringify(favorites));
+        } catch(e) {}
+      }, [favorites]);
+
+      // Trigger Lucide icons replacement on render
+      useEffect(() => {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      });
+
+      // Toast helper
+      const showToast = (message, type = "success") => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 4000);
+      };
+
+      // Cart operations
+      const addToCart = (productId, count = 1) => {
+        setCart(prev => ({
+          ...prev,
+          [productId]: (prev[productId] || 0) + count
+        }));
+        showToast("Товар добавлен в корзину!");
+      };
+
+      const updateCartQuantity = (productId, delta) => {
+        setCart(prev => {
+          const current = prev[productId] || 0;
+          const next = current + delta;
+          const updated = { ...prev };
+          if (next <= 0) {
+            delete updated[productId];
+          } else {
+            updated[productId] = next;
+          }
+          return updated;
+        });
+      };
+
+      const removeFromCart = (productId) => {
+        setCart(prev => {
+          const updated = { ...prev };
+          delete updated[productId];
+          return updated;
+        });
+      };
+
+      const totalCartItems = useMemo(() => {
+        return Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+      }, [cart]);
+
+      // Favorite toggle
+      const toggleFavorite = (productId) => {
+        setFavorites(prev => {
+          if (prev.includes(productId)) {
+            showToast("Удалено из избранного", "info");
+            return prev.filter(id => id !== productId);
+          } else {
+            showToast("Добавлено в избранное ❤️");
+            return [...prev, productId];
+          }
+        });
+      };
+
+      // Price calculations
+      const cartItemsList = useMemo(() => {
+        return Object.entries(cart).map(([id, qty]) => {
+          const prod = products.find(p => p.id === Number(id));
+          return prod ? { ...prod, quantity: qty } : null;
+        }).filter(Boolean);
+      }, [cart, products]);
+
+      const cartSubtotal = useMemo(() => {
+        return cartItemsList.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      }, [cartItemsList]);
+
+      const discountAmount = useMemo(() => {
+        return Math.round(cartSubtotal * appliedDiscount);
+      }, [cartSubtotal, appliedDiscount]);
+
+      const cartTotal = useMemo(() => {
+        return Math.max(0, cartSubtotal - discountAmount);
+      }, [cartSubtotal, discountAmount]);
+
+      // Promocode apply
+      const handleApplyPromo = (e) => {
+        e.preventDefault();
+        const code = promoInput.trim().toUpperCase();
+        if (code === "STITCH10" || code === "TECH10") {
+          setAppliedDiscount(0.1);
+          setPromoMessage({ text: "Промокод успешно применен! Скидка 10%", isError: false });
+        } else if (code === "SUPER20") {
+          setAppliedDiscount(0.2);
+          setPromoMessage({ text: "Мега-скидка 20% применена!", isError: false });
+        } else {
+          setPromoMessage({ text: "Неверный промокод. Попробуйте STITCH10", isError: true });
+        }
+      };
+
+      // Checkout submit
+      const handleCheckoutSubmit = (e) => {
+        e.preventDefault();
+        if (cartItemsList.length === 0) {
+          showToast("Корзина пуста", "info");
+          return;
+        }
+        if (!checkoutForm.name || !checkoutForm.phone) {
+          showToast("Заполните обязательные поля (Имя и телефон)", "info");
+          return;
+        }
+
+        const orderId = "TS-" + Math.floor(100000 + Math.random() * 900000);
+        setCart({});
+        setAppliedDiscount(0);
+        setPromoInput("");
+        setIsCartOpen(false);
+        showToast(`🎉 Заказ ${orderId} успешно оформлен! Доставим в ближайшее время.`, "success");
+      };
+
+      // New product submit
+      const handleAddNewProduct = (e) => {
+        e.preventDefault();
+        if (!newProductForm.title || !newProductForm.price) {
+          showToast("Укажите название и цену товара", "info");
+          return;
+        }
+
+        const newId = Date.now();
+        const fallbackImage = FALLBACK_IMAGES[newProductForm.category] || FALLBACK_IMAGES.default;
+        const newProduct = {
+          id: newId,
+          title: newProductForm.title,
+          category: newProductForm.category,
+          price: Number(newProductForm.price),
+          oldPrice: Math.round(Number(newProductForm.price) * 1.15),
+          rating: 5.0,
+          reviewsCount: 1,
+          image: newProductForm.image.trim() || fallbackImage,
+          description: newProductForm.description || "Новый товар в каталоге TechStitch Store.",
+          specs: { "Категория": newProductForm.category, "Состояние": "Абсолютно новый" }
+        };
+
+        setProducts(prev => [newProduct, ...prev]);
+        setIsAddModalOpen(false);
+        setNewProductForm({ title: "", category: "Смартфоны", price: "", image: "", description: "" });
+        showToast("Товар успешно добавлен в каталог!");
+      };
+
+      // Filtering & Sorting
+      const filteredProducts = useMemo(() => {
+        return products.filter(p => {
+          // Category filter
+          if (selectedCategory !== "Все" && p.category !== selectedCategory) {
+            return false;
+          }
+          // Search query
+          if (searchQuery.trim()) {
+            const query = searchQuery.toLowerCase();
+            const matchTitle = p.title.toLowerCase().includes(query);
+            const matchDesc = p.description.toLowerCase().includes(query);
+            if (!matchTitle && !matchDesc) return false;
+          }
+          // Price slider
+          if (p.price > maxPriceFilter) {
+            return false;
+          }
+          // Favorites filter
+          if (showFavoritesOnly && !favorites.includes(p.id)) {
+            return false;
+          }
+          return true;
+        }).sort((a, b) => {
+          if (sortBy === "cheap") return a.price - b.price;
+          if (sortBy === "expensive") return b.price - a.price;
+          // default: popular (by rating & reviews)
+          return (b.rating * b.reviewsCount) - (a.rating * a.reviewsCount);
+        });
+      }, [products, selectedCategory, searchQuery, maxPriceFilter, showFavoritesOnly, favorites, sortBy]);
+
+      return (
+        <div className="flex flex-col min-h-screen">
+          {/* TOAST NOTIFICATION */}
+          {toast && (
+            <div className="fixed top-5 right-5 z-50 animate-bounce transition-all">
+              <div className={`flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-white font-medium text-sm ${
+                toast.type === 'success' ? 'bg-emerald-600' :
+                toast.type === 'info' ? 'bg-indigo-600' : 'bg-slate-800'
+              }`}>
+                <span>{toast.message}</span>
+                <button onClick={() => setToast(null)} className="opacity-75 hover:opacity-100 text-lg leading-none">✕</button>
+              </div>
+            </div>
+          )}
+
+          {/* HEADER */}
+          <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 transition-shadow shadow-xs">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+              <div className="flex items-center justify-between gap-3 md:gap-6">
+                
+                {/* Logo & Brand */}
+                <div className="flex items-center gap-2.5 cursor-pointer select-none" onClick={() => { setSelectedCategory("Все"); setShowFavoritesOnly(false); setSearchQuery(""); }}>
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <i data-lucide="zap" className="w-5 h-5 stroke-[2.5]"></i>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 leading-tight">
+                      Tech<span className="text-indigo-600">Stitch</span>
+                    </span>
+                    <span className="text-[10px] uppercase font-semibold text-slate-400 tracking-wider">Store</span>
+                  </div>
+                </div>
+
+                {/* Search Bar (Real-time Filter) */}
+                <div className="flex-1 max-w-lg relative">
+                  <div className="relative">
+                    <i data-lucide="search" className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input
+                      type="text"
+                      placeholder="Поиск смартфонов, ноутбуков, наушников..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full bg-slate-100 focus:bg-white pl-10 pr-9 py-2 rounded-xl text-sm border border-transparent focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all placeholder:text-slate-400"
+                    />
+                    {searchQuery && (
+                      <button 
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Actions: Add Product, Favorites, Cart */}
+                <div className="flex items-center gap-1.5 sm:gap-3">
+                  {/* Admin Add Button */}
+                  <button
+                    onClick={() => setIsAddModalOpen(true)}
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 active:scale-95 rounded-xl transition"
+                    title="Добавить товар (Админ)"
+                  >
+                    <i data-lucide="plus-circle" className="w-4 h-4"></i>
+                    <span className="hidden sm:inline">Добавить</span>
+                  </button>
+
+                  {/* Favorites Button */}
+                  <button
+                    onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
+                    className={`relative p-2.5 rounded-xl transition active:scale-95 ${
+                      showFavoritesOnly 
+                        ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-200' 
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                    title="Избранное"
+                  >
+                    <i data-lucide="heart" className={`w-5 h-5 ${favorites.length > 0 && showFavoritesOnly ? 'fill-rose-500 text-rose-500' : ''}`}></i>
+                    {favorites.length > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs">
+                        {favorites.length}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Cart Button */}
+                  <button
+                    onClick={() => setIsCartOpen(true)}
+                    className="relative flex items-center gap-2 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-medium text-sm rounded-xl shadow-md shadow-indigo-100 transition"
+                  >
+                    <i data-lucide="shopping-bag" className="w-4 h-4"></i>
+                    <span className="hidden md:inline">Корзина</span>
+                    {totalCartItems > 0 && (
+                      <span className="min-w-[20px] h-5 px-1.5 bg-white text-indigo-700 text-xs font-bold rounded-full flex items-center justify-center ml-0.5">
+                        {totalCartItems}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          </header>
+
+          {/* MAIN CONTENT AREA */}
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+            
+            {/* PROMO BANNER */}
+            <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-700 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-indigo-100">
+              <div className="space-y-1">
+                <span className="inline-block px-2.5 py-0.5 bg-white/20 backdrop-blur-sm rounded-full text-xs font-bold tracking-wide uppercase">
+                  Промокод недели
+                </span>
+                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
+                  Скидка 10% на все гаджеты по коду <span className="underline decoration-wavy decoration-indigo-300">STITCH10</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-indigo-100">
+                  Активируйте в корзине при оформлении заказа до конца месяца.
+                </p>
+              </div>
+              <button 
+                onClick={() => {
+                  setPromoInput("STITCH10");
+                  setIsCartOpen(true);
+                }}
+                className="self-start sm:self-center px-4 py-2 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs sm:text-sm rounded-xl transition shadow-xs whitespace-nowrap active:scale-95"
+              >
+                Применить в корзине →
+              </button>
+            </div>
+
+            {/* FILTERS & NAVIGATION BAR */}
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs mb-8 space-y-4">
+              
+              {/* Category Chips */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar">
+                {CATEGORIES.map(category => (
+                  <button
+                    key={category}
+                    onClick={() => {
+                      setSelectedCategory(category);
+                      setShowFavoritesOnly(false);
+                    }}
+                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+                      selectedCategory === category && !showFavoritesOnly
+                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                    }`}
+                  >
+                    {category}
+                  </button>
+                ))}
+
+                {showFavoritesOnly && (
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold border border-rose-200">
+                    <i data-lucide="heart" className="w-3.5 h-3.5 fill-rose-500"></i>
+                    <span>Фильтр: Избранное</span>
+                    <button onClick={() => setShowFavoritesOnly(false)} className="ml-1 hover:text-rose-800">✕</button>
+                  </div>
+                )}
+              </div>
+
+              {/* Secondary Controls: Sorting & Price Range Slider */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-3 border-t border-slate-100">
+                
+                {/* Price Range Slider */}
+                <div className="flex items-center gap-3 w-full lg:max-w-md">
+                  <div className="text-xs font-semibold text-slate-600 whitespace-nowrap flex items-center gap-1">
+                    <i data-lucide="sliders" className="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Цена до:</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="5000"
+                    max="400000"
+                    step="5000"
+                    value={maxPriceFilter}
+                    onChange={(e) => setMaxPriceFilter(Number(e.target.value))}
+                    className="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 rounded-lg"
+                  />
+                  <span className="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg whitespace-nowrap min-w-[90px] text-right">
+                    {maxPriceFilter.toLocaleString('ru-RU')} ₽
+                  </span>
+                </div>
+
+                {/* Sorting Dropdown & Results Counter */}
+                <div className="flex items-center justify-between lg:justify-end gap-3 w-full lg:w-auto">
+                  <span className="text-xs text-slate-500">
+                    Найдено: <strong className="text-slate-800">{filteredProducts.length}</strong>
+                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-500 hidden sm:inline">Сортировка:</span>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="bg-slate-100 border-none text-slate-800 text-xs sm:text-sm font-medium py-1.5 px-3 rounded-xl focus:ring-2 focus:ring-indigo-300 outline-none cursor-pointer"
+                    >
+                      <option value="popular">По популярности</option>
+                      <option value="cheap">Сначала дешевые</option>
+                      <option value="expensive">Сначала дорогие</option>
+                    </select>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            {/* PRODUCT GRID */}
+            {filteredProducts.length === 0 ? (
+              <div className="text-center py-16 px-4 bg-white rounded-2xl border border-slate-200">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                  <i data-lucide="search-x" className="w-8 h-8"></i>
+                </div>
+                <h3 className="text-lg font-bold text-slate-800 mb-1">Ничего не найдено</h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto mb-4">
+                  Попробуйте изменить поисковый запрос, категорию или сбросить фильтр цены.
+                </p>
+                <button
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedCategory("Все");
+                    setMaxPriceFilter(400000);
+                    setShowFavoritesOnly(false);
+                  }}
+                  className="px-4 py-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 text-xs font-semibold rounded-xl transition"
+                >
+                  Сбросить все фильтры
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                {filteredProducts.map(product => {
+                  const isFav = favorites.includes(product.id);
+                  const inCartQty = cart[product.id] || 0;
+
+                  return (
+                    <div
+                      key={product.id}
+                      className="group bg-white rounded-2xl border border-slate-200/90 hover:border-indigo-300 hover:shadow-xl transition-all duration-200 flex flex-col overflow-hidden relative"
+                    >
+                      {/* Favorite Button Overlay */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavorite(product.id);
+                        }}
+                        className={`absolute top-3 right-3 z-10 w-9 h-9 rounded-full flex items-center justify-center transition backdrop-blur-md shadow-xs ${
+                          isFav 
+                            ? 'bg-rose-50 text-rose-500' 
+                            : 'bg-white/80 hover:bg-white text-slate-400 hover:text-slate-600'
+                        }`}
+                        title={isFav ? "Удалить из избранного" : "В избранное"}
+                      >
+                        <i data-lucide="heart" className={`w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`}></i>
+                      </button>
+
+                      {/* Image Thumbnail with Click to Open Modal */}
+                      <div 
+                        onClick={() => setSelectedProduct(product)}
+                        className="relative aspect-square w-full overflow-hidden bg-slate-100 cursor-pointer"
+                      >
+                        <img
+                          src={product.image}
+                          alt={product.title}
+                          onError={(e) => handleImageError(e, product.category)}
+                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+                          loading="lazy"
+                        />
+                        <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[10px] font-semibold text-white tracking-wide">
+                          {product.category}
+                        </span>
+                      </div>
+
+                      {/* Card Content */}
+                      <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                          {/* Rating & Reviews */}
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <div className="flex items-center text-amber-400">
+                              <i data-lucide="star" className="w-3.5 h-3.5 fill-amber-400"></i>
+                            </div>
+                            <span className="text-xs font-bold text-slate-800">{product.rating}</span>
+                            <span className="text-[11px] text-slate-400">({product.reviewsCount})</span>
+                          </div>
+
+                          {/* Title */}
+                          <h4 
+                            onClick={() => setSelectedProduct(product)}
+                            className="font-semibold text-sm text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-2 cursor-pointer mb-2"
+                            title={product.title}
+                          >
+                            {product.title}
+                          </h4>
+                        </div>
+
+                        {/* Price & Add to Cart button */}
+                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 mt-auto">
+                          <div>
+                            <div className="font-black text-base text-slate-900 leading-tight">
+                              {product.price.toLocaleString('ru-RU')} ₽
+                            </div>
+                            {product.oldPrice && (
+                              <div className="text-[11px] text-slate-400 line-through">
+                                {product.oldPrice.toLocaleString('ru-RU')} ₽
+                              </div>
+                            )}
+                          </div>
+
+                          <button
+                            onClick={() => addToCart(product.id)}
+                            className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${
+                              inCartQty > 0
+                                ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 ring-1 ring-indigo-200'
+                                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm shadow-indigo-100'
+                            }`}
+                          >
+                            <i data-lucide="shopping-cart" className="w-3.5 h-3.5"></i>
+                            <span>{inCartQty > 0 ? `В корзине (${inCartQty})` : 'Купить'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </main>
+
+          {/* FOOTER */}
+          <footer className="mt-12 bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+            <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-800">TechStitch Store</span>
+                <span>• Одностраничный маркетплейс электроники (58 товаров)</span>
+              </div>
+              <div>
+                Работает на React 18, Tailwind CSS и localStorage
+              </div>
+            </div>
+          </footer>
+
+          {/* CART DRAWER (SLIDE-OVER) */}
+          {isCartOpen && (
+            <div className="fixed inset-0 z-50 overflow-hidden">
+              <div 
+                className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
+                onClick={() => setIsCartOpen(false)}
+              ></div>
+
+              <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+                <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
+                  
+                  {/* Drawer Header */}
+                  <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <i data-lucide="shopping-bag" className="w-5 h-5 text-indigo-600"></i>
+                      <h3 className="font-bold text-base text-slate-900">
+                        Корзина {totalCartItems > 0 && `(${totalCartItems})`}
+                      </h3>
+                    </div>
+                    <button
+                      onClick={() => setIsCartOpen(false)}
+                      className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                    >
+                      <i data-lucide="x" className="w-5 h-5"></i>
+                    </button>
+                  </div>
+
+                  {/* Drawer Body: Cart Items List */}
+                  <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                    {cartItemsList.length === 0 ? (
+                      <div className="text-center py-16 space-y-3">
+                        <div className="w-16 h-16 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                          <i data-lucide="shopping-bag" className="w-8 h-8"></i>
+                        </div>
+                        <h4 className="font-bold text-slate-800">В вашей корзине пусто</h4>
+                        <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                          Выберите нужные товары из каталога и добавьте их в корзину
+                        </p>
+                        <button
+                          onClick={() => setIsCartOpen(false)}
+                          className="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl hover:bg-indigo-700 transition"
+                        >
+                          Перейти к покупкам
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="space-y-3">
+                          {cartItemsList.map(item => (
+                            <div key={item.id} className="flex gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/80 items-center">
+                              <img
+                                src={item.image}
+                                alt={item.title}
+                                onError={(e) => handleImageError(e, item.category)}
+                                className="w-16 h-16 rounded-lg object-cover bg-white shrink-0"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <h5 className="font-semibold text-xs text-slate-900 truncate" title={item.title}>
+                                  {item.title}
+                                </h5>
+                                <div className="text-xs font-bold text-slate-800 mt-0.5">
+                                  {item.price.toLocaleString('ru-RU')} ₽
+                                </div>
+                                <div className="flex items-center gap-2 mt-2">
+                                  <div className="flex items-center border border-slate-200 bg-white rounded-lg overflow-hidden">
+                                    <button
+                                      onClick={() => updateCartQuantity(item.id, -1)}
+                                      className="px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-100 active:bg-slate-200"
+                                    >
+                                      -
+                                    </button>
+                                    <span className="px-2 text-xs font-bold text-slate-800">
+                                      {item.quantity}
+                                    </span>
+                                    <button
+                                      onClick={() => updateCartQuantity(item.id, 1)}
+                                      className="px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-100 active:bg-slate-200"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                  <button
+                                    onClick={() => removeFromCart(item.id)}
+                                    className="text-[11px] text-rose-500 hover:text-rose-700"
+                                  >
+                                    Удалить
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Promo Code Input */}
+                        <div className="pt-2">
+                          <form onSubmit={handleApplyPromo} className="flex gap-2">
+                            <input
+                              type="text"
+                              placeholder="Промокод (STITCH10)"
+                              value={promoInput}
+                              onChange={(e) => setPromoInput(e.target.value)}
+                              className="flex-1 text-xs px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 uppercase font-mono"
+                            />
+                            <button
+                              type="submit"
+                              className="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition"
+                            >
+                              Применить
+                            </button>
+                          </form>
+                          {promoMessage.text && (
+                            <p className={`text-[11px] mt-1.5 ${promoMessage.isError ? 'text-rose-500' : 'text-emerald-600 font-medium'}`}>
+                              {promoMessage.text}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Checkout Form */}
+                        <div className="pt-4 border-t border-slate-200 space-y-3">
+                          <h5 className="font-bold text-xs text-slate-800 uppercase tracking-wider">
+                            Данные получателя
+                          </h5>
+                          <input
+                            type="text"
+                            placeholder="Ваше имя *"
+                            value={checkoutForm.name}
+                            onChange={(e) => setCheckoutForm({ ...checkoutForm, name: e.target.value })}
+                            className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
+                            required
+                          />
+                          <input
+                            type="tel"
+                            placeholder="Номер телефона (+7...) *"
+                            value={checkoutForm.phone}
+                            onChange={(e) => setCheckoutForm({ ...checkoutForm, phone: e.target.value })}
+                            className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
+                            required
+                          />
+                          <input
+                            type="text"
+                            placeholder="Адрес доставки"
+                            value={checkoutForm.address}
+                            onChange={(e) => setCheckoutForm({ ...checkoutForm, address: e.target.value })}
+                            className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
+                          />
+
+                          <div className="flex gap-2 pt-1">
+                            <label className={`flex-1 p-2 rounded-xl border text-xs font-medium cursor-pointer text-center transition ${
+                              checkoutForm.paymentMethod === 'card' ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold' : 'border-slate-200'
+                            }`}>
+                              <input
+                                type="radio"
+                                name="payment"
+                                value="card"
+                                checked={checkoutForm.paymentMethod === 'card'}
+                                onChange={() => setCheckoutForm({ ...checkoutForm, paymentMethod: 'card' })}
+                                className="hidden"
+                              />
+                              💳 Картой онлайн
+                            </label>
+                            <label className={`flex-1 p-2 rounded-xl border text-xs font-medium cursor-pointer text-center transition ${
+                              checkoutForm.paymentMethod === 'cash' ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold' : 'border-slate-200'
+                            }`}>
+                              <input
+                                type="radio"
+                                name="payment"
+                                value="cash"
+                                checked={checkoutForm.paymentMethod === 'cash'}
+                                onChange={() => setCheckoutForm({ ...checkoutForm, paymentMethod: 'cash' })}
+                                className="hidden"
+                              />
+                              💵 При получении
+                            </label>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Drawer Footer: Total & Submit */}
+                  {cartItemsList.length > 0 && (
+                    <div className="p-5 border-t border-slate-200 bg-slate-50 space-y-3">
+                      <div className="space-y-1 text-xs">
+                        <div className="flex justify-between text-slate-500">
+                          <span>Стоимость товаров:</span>
+                          <span>{cartSubtotal.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        {appliedDiscount > 0 && (
+                          <div className="flex justify-between text-emerald-600 font-medium">
+                            <span>Скидка ({appliedDiscount * 100}%):</span>
+                            <span>-{discountAmount.toLocaleString('ru-RU')} ₽</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-slate-900 font-bold text-base pt-1 border-t border-slate-200">
+                          <span>Итого к оплате:</span>
+                          <span className="text-indigo-600">{cartTotal.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={handleCheckoutSubmit}
+                        className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-md shadow-indigo-100 transition active:scale-95 flex items-center justify-center gap-2"
+                      >
+                        <i data-lucide="check-circle-2" className="w-4 h-4"></i>
+                        <span>Подтвердить заказ</span>
+                      </button>
+                    </div>
+                  )}
+
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PRODUCT DETAIL MODAL */}
+          {selectedProduct && (
+            <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4">
+              <div 
+                className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+                onClick={() => setSelectedProduct(null)}
+              ></div>
+
+              <div className="relative bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl z-10 animate-scale-up">
+                <button
+                  onClick={() => setSelectedProduct(null)}
+                  className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-slate-700 flex items-center justify-center shadow-md transition"
+                >
+                  ✕
+                </button>
+
+                <div className="grid grid-cols-1 md:grid-cols-2">
+                  <div className="aspect-square bg-slate-100 relative">
+                    <img
+                      src={selectedProduct.image}
+                      alt={selectedProduct.title}
+                      onError={(e) => handleImageError(e, selectedProduct.category)}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-4 left-4">
+                      <span className="px-3 py-1 bg-white/90 backdrop-blur-sm rounded-lg text-xs font-bold text-indigo-700 shadow-xs">
+                        {selectedProduct.category}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-6 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center text-amber-400">
+                          <i data-lucide="star" className="w-4 h-4 fill-amber-400"></i>
+                        </div>
+                        <span className="text-sm font-bold text-slate-800">{selectedProduct.rating}</span>
+                        <span className="text-xs text-slate-400">({selectedProduct.reviewsCount} отзывов)</span>
+                      </div>
+
+                      <h3 className="font-extrabold text-lg text-slate-900 leading-snug">
+                        {selectedProduct.title}
+                      </h3>
+
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {selectedProduct.description}
+                      </p>
+
+                      {/* Specs */}
+                      {selectedProduct.specs && (
+                        <div className="pt-2">
+                          <h6 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                            Характеристики
+                          </h6>
+                          <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs">
+                            {Object.entries(selectedProduct.specs).map(([key, val]) => (
+                              <div key={key} className="flex justify-between py-0.5">
+                                <span className="text-slate-500">{key}:</span>
+                                <span className="font-medium text-slate-800 text-right">{val}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-6 border-t border-slate-100 mt-4 flex items-center justify-between gap-3">
+                      <div>
+                        <div className="text-xl font-extrabold text-slate-900">
+                          {selectedProduct.price.toLocaleString('ru-RU')} ₽
+                        </div>
+                        {selectedProduct.oldPrice && (
+                          <div className="text-xs text-slate-400 line-through">
+                            {selectedProduct.oldPrice.toLocaleString('ru-RU')} ₽
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => toggleFavorite(selectedProduct.id)}
+                          className={`p-2.5 rounded-xl border transition ${
+                            favorites.includes(selectedProduct.id)
+                              ? 'border-rose-200 bg-rose-50 text-rose-500'
+                              : 'border-slate-200 hover:bg-slate-50 text-slate-500'
+                          }`}
+                        >
+                          <i data-lucide="heart" className={`w-5 h-5 ${favorites.includes(selectedProduct.id) ? 'fill-rose-500' : ''}`}></i>
+                        </button>
+                        <button
+                          onClick={() => {
+                            addToCart(selectedProduct.id);
+                            setSelectedProduct(null);
+                          }}
+                          className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-indigo-100 transition active:scale-95"
+                        >
+                          Добавить в корзину
+                        </button>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ADMIN: ADD NEW PRODUCT MODAL */}
+          {isAddModalOpen && (
+            <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4">
+              <div 
+                className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+                onClick={() => setIsAddModalOpen(false)}
+              ></div>
+
+              <div className="relative bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl z-10">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                  <div className="flex items-center gap-2">
+                    <i data-lucide="package-plus" className="w-5 h-5 text-indigo-600"></i>
+                    <h3 className="font-bold text-base text-slate-900">
+                      Добавить новый товар (Админ)
+                    </h3>
+                  </div>
+                  <button
+                    onClick={() => setIsAddModalOpen(false)}
+                    className="p-1 text-slate-400 hover:text-slate-700"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleAddNewProduct} className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Название товара *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Например: Sony PlayStation 5 Slim 1TB"
+                      value={newProductForm.title}
+                      onChange={(e) => setNewProductForm({ ...newProductForm, title: e.target.value })}
+                      className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 focus:bg-white"
+                      required
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Категория
+                      </label>
+                      <select
+                        value={newProductForm.category}
+                        onChange={(e) => setNewProductForm({ ...newProductForm, category: e.target.value })}
+                        className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 focus:bg-white cursor-pointer"
+                      >
+                        <option value="Смартфоны">Смартфоны</option>
+                        <option value="Ноутбуки">Ноутбуки</option>
+                        <option value="Наушники">Наушники</option>
+                        <option value="Часы">Часы</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Цена (руб.) *
+                      </label>
+                      <input
+                        type="number"
+                        placeholder="54990"
+                        value={newProductForm.price}
+                        onChange={(e) => setNewProductForm({ ...newProductForm, price: e.target.value })}
+                        className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 focus:bg-white"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      URL изображения (Unsplash или прямая ссылка)
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="https://images.unsplash.com/..."
+                      value={newProductForm.image}
+                      onChange={(e) => setNewProductForm({ ...newProductForm, image: e.target.value })}
+                      className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 focus:bg-white"
+                    />
+                    <p className="text-[10px] text-slate-400 mt-1">Оставьте пустым для фото по умолчанию</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Описание товара
+                    </label>
+                    <textarea
+                      rows="3"
+                      placeholder="Краткое описание ключевых особенностей..."
+                      value={newProductForm.description}
+                      onChange={(e) => setNewProductForm({ ...newProductForm, description: e.target.value })}
+                      className="w-full text-xs px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 focus:bg-white"
+                    ></textarea>
+                  </div>
+
+                  <div className="pt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsAddModalOpen(false)}
+                      className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-100 transition active:scale-95"
+                    >
+                      Опубликовать товар
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    // Render the React application
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body></html>
